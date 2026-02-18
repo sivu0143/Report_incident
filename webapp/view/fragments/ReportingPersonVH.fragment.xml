@@ -1,0 +1,29 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+
+    <SelectDialog
+        id="reportingPersonDialog"
+        title="Select Reporting Person"
+        search=".onReportingPersonSearch"
+        confirm=".onReportingPersonConfirm"
+        cancel=".onReportingPersonCancel"
+        noDataText="No persons found"
+        growing="true"
+        growingThreshold="20"
+        items="{
+            path: 'reportingPersonModel>/ZC_REPORTING_PERSON_VH',
+            parameters: {
+                select: 'PersonID,FullName,Email'
+            }
+        }">
+
+        <StandardListItem
+            title="{reportingPersonModel>FullName}"
+            description="{reportingPersonModel>Email}"
+            info="{reportingPersonModel>PersonID}"
+            type="Active"/>
+
+    </SelectDialog>
+
+</core:FragmentDefinition>

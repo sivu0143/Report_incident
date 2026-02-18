@@ -1,0 +1,2106 @@
+<!--
+
+    Copyright (C) 2009-2023 SAP SE or an SAP affiliate company. All rights reserved.
+
+-->
+<mvc:View xmlns:core="sap.ui.core" xmlns:mvc="sap.ui.core.mvc" xmlns:semantic="sap.m.semantic" xmlns:form="sap.ui.layout.form"
+	xmlns:layout="sap.ui.layout" xmlns:unified="sap.ui.unified" xmlns="sap.m"
+	xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"
+	controllerName="ehs.inc.reportincidents1.controller.CreateIncident">
+	<semantic:DetailPage id="createIncidentPage" navButtonPress="onCancel" showNavButton="{device>/system/phone}"
+		title="{createView>/viewTitle}">
+		<semantic:content>
+			<layout:VerticalLayout id="idVerticalLayoutNewIncidentForm" class="sapUiResponsiveContentPadding" width="100%">
+				<layout:content>
+					<form:SimpleForm id="newIncidentForm" editable="true" layout="ResponsiveGridLayout" columnsM="1" labelSpanM="4" emptySpanM="1" columnsL="1"
+						labelSpanL="3" emptySpanL="4" title="{= ${appView>/sScreenSize} === 'Phone' ? '' : ${path: 'i18n>incidentInformationFormTitle'}}"
+						width="100%">
+						<form:content>
+							<!--What has happened-->
+							<Label id="idLabelWhatHappened" labelFor="idWhatHappened" required="true" text="{i18n>incidentDescription}"/>
+							<TextArea id="idWhatHappened" placeholder="{i18n>descrEventInput}" value="{IncidentDescriptionOfEvents}"
+								app:mandatoryErrorMessage="{i18n>noIncidentDescription}" width="100%"/>
+							<!-- Extension point for adding information in the incident with regard to what happened. -->
+							<core:ExtensionPoint name="CustomerExtensionForIncidentDescriptionOfEvenets"/>
+							<!--Pictures-->
+							<FlexBox id="idPictureFlexBox" alignItems="Center" justifyContent="Start">
+								<layoutData>
+									<layout:GridData id="idGridDataAddImage" indent="L4 M4 S0" span="L4 M7 S12"/>
+								</layoutData>
+								<items>
+									<Button id="idButtonAddImage" icon="sap-icon://add-photo" press="onAddCordovaPicture" visible="{= ${appView>/bIsOfflineEnabled}}"
+										enabled="{= ${appView>/data/iNumberOfPictures} &lt; ${constants>/MODEL/ODATA/MAX_NUMBER_OF_PICTURES}}" tooltip="{i18n>addPictureTooltip}"
+										class="sapUiSmallMarginEnd"/>
+									<unified:FileUploader id="idFileUploaderImage" maximumFileSize="15" buttonOnly="true" visible="{= !${appView>/bIsOfflineEnabled}}"
+										enabled="{= ${appView>/data/iNumberOfPictures} &lt; ${constants>/MODEL/ODATA/MAX_NUMBER_OF_PICTURES}}" change="onAddFileUploaderPicture"
+										icon="sap-icon://add-photo" tooltip="{i18n>addPictureTooltip}" iconOnly="true" multiple="true" typeMissmatch="handleTypeMissmatch"
+										fileType="png,jpg,gif,jpeg" class="sapUiSmallMarginEnd"/>
+									<layout:HorizontalLayout allowWrapping="true" content="{appView>/data/aPictures}" id="imagesLayout">
+										<layout:content>
+											<Image id="idImage" class="sapUiSmallMarginEnd" press="onPressPicture" height="3em" src="{appView>source}" alt="{i18n>pictureAltText}"/>
+										</layout:content>
+									</layout:HorizontalLayout>
+								</items>
+							</FlexBox>
+							<!-- Extension point for pictures section. -->
+							<core:ExtensionPoint name="CustomerExtensionForPictures"/>
+							<!--When did it happen-->
+							<Label id="idLabelDateTimePicker" labelFor="idDateTimePicker" required="true" text="{i18n>incidentDate}"/>
+							<DateTimePicker id="idDateTimePicker"
+								value="{path:'IncidentUTCDateTime', type:'sap.ui.model.type.DateTime', formatOptions: { style: 'medium/short', strictParsing: true}}"
+								app:mandatoryErrorMessage="{i18n>invalidDateTime}" change="onChangeDateTime" placeholder="{i18n>dateTimeInput}"/>
+							<!-- Extension point for adding information about incident date. -->
+							<core:ExtensionPoint name="CustomerExtensionForWhenIncidentHappened"/>
+							<!--Where did it happen-->
+							<Label id="idLabelIncidentLocation" labelFor="idIncidentLocation" text="{i18n>incidentLocation}"/>
+							<Input id="idIncidentLocation" placeholder="{i18n>locInputPlaceholder}" showValueHelp="true" value="{appView>/data/sLocationName}"
+								showSuggestion="true" startSuggestion="2" suggestionItemSelected="._onSuggestionItemSelected" suggest=".handleLocationSuggest"
+								filterSuggests="false">
+								<suggestionColumns>
+									<Column id="idColumnIncidentLocationName" hAlign="Begin" popinDisplay="Inline" demandPopin="true">
+										<Label id="idLabelIncidentLocationName" text="{/#C_EHSLocationValueHelpType/EHSLocationName/@sap:label}"/>
+									</Column>
+									<Column id="idColumnIncidentLocationId" hAlign="Center" popinDisplay="Inline" demandPopin="true">
+										<Label id="idLabelIncidentLocationId" text="{/#C_EHSLocationValueHelpType/EHSLocationID/@sap:label}"/>
+									</Column>
+									<Column id="idColumnIncidentLocationType" hAlign="Begin" popinDisplay="Inline" demandPopin="true">
+										<Label id="idLabelIncidentLocationType" text="{/#C_EHSLocationValueHelpType/EHSLocationType/@sap:label}"/>
+									</Column>
+								</suggestionColumns>
+							</Input>
+							<Input id="LocationDescription" placeholder="{i18n>exactLocInput}" value="{IncidentLocationDescription}">
+								<layoutData>
+									<layout:GridData id="idGridDataLocationDescription" indent="L4 M4 S0" span="L4 M7 S12"/>
+								</layoutData>
+							</Input>
+							<Label id="GeoLocationLabel" text="{i18n>geoLocation}" labelFor="releaseGEO"/>
+							<RadioButtonGroup id="GeoLocationRadioButton" selectedIndex="1" ariaLabelledBy="GeoLocationLabel" visible="false" columns="2">
+								<buttons>
+									<RadioButton id="GeoLocationRadioButtonYes" class="sapUiMediumMarginEnd" text="{i18n>yes}" ariaLabelledBy="GeoLocationLabel"/>
+									<RadioButton id="GeoLocationRadioButtonNo" text="{i18n>no}" ariaLabelledBy="GeoLocationLabel"/>
+								</buttons>
+							</RadioButtonGroup>
+							<!-- Extension point for adding location information in the incident. -->
+							<core:ExtensionPoint name="CustomerExtensionForIncidentLocation"/>
+							<!--Has anyone been injured-->
+							<Label id="personRadioButtonLabel" text="{path: 'IncidentCategory', formatter: '.formatter.formatPersonQuestion'}"
+								required="{appView>/data/bIsPersonInvolved}" labelFor="personsContainer"/>
+							<RadioButtonGroup id="personRadioButton" ariaLabelledBy="personRadioButtonLabel" columns="2" select="onSelectPersonRadioButton">
+								<buttons>
+									<RadioButton id="personRadioButtonYes" class="sapUiMediumMarginEnd" text="{i18n>yes}" ariaLabelledBy="personRadioButtonLabel"/>
+									<RadioButton id="personRadioButtonNo" text="{i18n>no}" ariaLabelledBy="personRadioButtonLabel"/>
+								</buttons>
+							</RadioButtonGroup>
+							<VBox id="personsContainer" visible="{appView>/data/bIsPersonInvolved}" fieldGroupIds="personInputFilterGroup">
+								<layoutData>
+									<layout:GridData id="idGridDataPersonAdditional" indent="L4 M4 S0" span="L4 M7 S12"/>
+								</layoutData>
+								<FlexBox id="personInputContainer" fieldGroupIds="personInputContainerGroup">
+									<Input id="personInput" placeholder="{i18n>personInput}" fieldGroupIds="personInputFilterGroup" maxLength="40" value="{PersonFullName}"
+										app:mandatoryErrorMessage="{path: 'createView>/incidentCategory', formatter: '.formatter.formatPersonError'}"
+										app:mandatoryErrorDescription="{path: 'createView>/incidentCategory', formatter: '.formatter.formatPersonErrorLong'}" showValueHelp="true"
+										valueHelpRequest=".onPersonValueHelp" showSuggestion="true" startSuggestion="2" suggestionItemSelected=".onPersonSuggestionItemSelected"
+										suggest=".handlePersonSuggest" filterSuggests="false">
+										<layoutData>
+											<FlexItemData id="idGridDataPerson" growFactor="3"/>
+										</layoutData>
+										<suggestionColumns>
+											<Column id="idColumnIncidentPersonNameId" hAlign="Begin" popinDisplay="Inline" demandPopin="true">
+												<Label id="idLabelIncidentPersonNameId" text="{i18n>personNameBPId}"/>
+											</Column>
+											<Column id="idColumnIncidentPersonWorkAgreementId" hAlign="Center" popinDisplay="Inline" demandPopin="true">
+												<Label id="idLabelIncidentPersonWorkAgreementId" text="{i18n>personWorkAgreementId}"/>
+											</Column>
+										</suggestionColumns>
+									</Input>
+									<Button id="removeInputForInjuredPerson" press="_onDeletePersonInput" icon="sap-icon://sys-cancel" type="Reject"
+										tooltip="{i18n>removePersonTooltip}"/>
+								</FlexBox>
+								<FlexBox id="injuredPersonAddAnother">
+									<Button id="addInputForInjuredPerson" text="{path: 'createView>/incidentCategory', formatter: '.formatter.formatAddPersonButtonText'}"
+										press="onAddInputForPerson"/>
+								</FlexBox>
+							</VBox>
+							<!--Are there any witnesses-->
+							<Label id="witnessRadioButtonLabel" text="{i18n>incidentWitness}" required="{appView>/data/bIsThereWitness}" labelFor="witnessesContainer"/>
+							<RadioButtonGroup id="witnessRadioButton" visible="{=${IncidentCategory}!==${constants>/MODEL/ODATA/INC_CAT_SAFE_OBS}}"
+								ariaLabelledBy="witnessRadioButtonLabel" columns="2" select="onSelectPersonRadioButton">
+								<buttons>
+									<RadioButton id="witnessRadioButtonYes" class="sapUiMediumMarginEnd" text="{i18n>yes}" ariaLabelledBy="witnessRadioButtonLabel"/>
+									<RadioButton id="witnessRadioButtonNo" text="{i18n>no}" ariaLabelledBy="witnessRadioButtonLabel"/>
+								</buttons>
+							</RadioButtonGroup>
+							<VBox id="witnessesContainer" visible="{appView>/data/bIsThereWitness}" fieldGroupIds="witnessInputFilterGroup">
+								<layoutData>
+									<layout:GridData id="idGridDataWitnessAdditional" indent="L4 M4 S0" span="L4 M7 S12"/>
+								</layoutData>
+								<FlexBox id="witnessInputContainer" fieldGroupIds="witnessInputContainerGroup">
+									<Input core:require="{ formatMessage: 'sap/base/strings/formatMessage' }" id="witnessInput" fieldGroupIds="witnessInputFilterGroup"
+										placeholder="{i18n>personInput}" maxLength="40" value="{PersonFullName}"
+										app:mandatoryErrorMessage="{parts: ['i18n>noPersonName', 'i18n>witnessRole'], formatter: 'formatMessage'}"
+										app:mandatoryErrorDescription="{parts: ['i18n>noPersonNameLong', 'i18n>witnessRole'], formatter: 'formatMessage'}" showValueHelp="true"
+										valueHelpRequest=".onPersonValueHelp" showSuggestion="true" startSuggestion="2" suggestionItemSelected=".onPersonSuggestionItemSelected"
+										suggest=".handlePersonSuggest" filterSuggests="false">
+										<layoutData>
+											<FlexItemData id="idGridDataWitness" growFactor="3"/>
+										</layoutData>
+										<suggestionColumns>
+											<Column id="idColumnIncidentWitnessNameId" hAlign="Begin" popinDisplay="Inline" demandPopin="true">
+												<Label id="idLabelIncidentWitnessNameId" text="{i18n>personNameBPId}"/>
+											</Column>
+											<Column id="idColumnIncidentWitnessWorkAgreementId" hAlign="Center" popinDisplay="Inline" demandPopin="true">
+												<Label id="idLabelIncidentWitnessWorkAgreementId" text="{i18n>personWorkAgreementId}"/>
+											</Column>
+										</suggestionColumns>
+									</Input>
+									<Button id="removeInputForWitness" press="_onDeleteWitnessInput" icon="sap-icon://sys-cancel" type="Reject"
+										tooltip="{i18n>removePersonTooltip}"/>
+								</FlexBox>
+								<Button core:require="{ formatMessage: 'sap/base/strings/formatMessage' }" id="addInputForWitness"
+									text="{parts: ['i18n>addAnotherPerson', 'i18n>witnessRole'], formatter: 'formatMessage'}" press="onAddInputForPerson"/>
+							</VBox>
+							<!-- Extension point for adding information about persons involved in incident. -->
+							<core:ExtensionPoint name="CustomerExtensionForInvolvedPersons"/>
+							<!--Has anything been damaged-->
+							<Label id="assetRadioButtonLabel" text="{i18n>damagedAsset}" required="{appView>/data/bIsAssetInvolved}" labelFor="assetInput"/>
+							<RadioButtonGroup id="assetRadioButton" ariaLabelledBy="assetRadioButtonLabel"
+								visible="{parts: [{path: 'IncidentCategory'},{path: 'constants>/MODEL/ODATA/INC_CAT_INC'}], formatter: '.formatter.hideSection'}"
+								columns="2" select="onSelectAssetRadioButton">
+								<buttons>
+									<RadioButton id="assetRadioButtonYes" class="sapUiMediumMarginEnd" text="{i18n>yes}" ariaLabelledBy="assetRadioButtonLabel"/>
+									<RadioButton id="assetRadioButtonNo" text="{i18n>no}" ariaLabelledBy="assetRadioButtonLabel"/>
+								</buttons>
+							</RadioButtonGroup>
+							<!-- Extension point for adding information about damaged equipment. -->
+							<core:ExtensionPoint name="CustomerExtensionForDamagedEquipment"/>
+							<Input id="assetInput" placeholder="{i18n>assetInput}" maxLength="40" value="{AssetInvolvedName}"
+								app:mandatoryErrorMessage="{i18n>noEquipmentName}" app:mandatoryErrorDescription="{i18n>noEquipmentNameLong}"
+								visible="{appView>/data/bIsAssetInvolved}">
+								<layoutData>
+									<layout:GridData id="idGridDataAsset" indent="L4 M4 S0" span="L4 M7 S12"/>
+								</layoutData>
+							</Input>
+							<!--Has anything been released-->
+							<Label id="releaseRadioButtonLabel" text="{i18n>releasedChemicals}" labelFor="releaseRadioButton"/>
+							<RadioButtonGroup id="releaseRadioButton" ariaLabelledBy="releaseRadioButtonLabel"
+								visible="{parts: [{path: 'IncidentCategory'},{path: 'constants>/MODEL/ODATA/INC_CAT_INC'}], formatter: '.formatter.hideSection'}"
+								columns="2" select="onSelectReleaseRadioButton">
+								<buttons>
+									<RadioButton id="releaseRadioButtonYes" class="sapUiMediumMarginEnd" text="{i18n>yes}" ariaLabelledBy="releaseRadioButtonLabel"/>
+									<RadioButton id="releaseRadioButtonNo" text="{i18n>no}" ariaLabelledBy="releaseRadioButtonLabel"/>
+								</buttons>
+							</RadioButtonGroup>
+							<!-- Extension point for adding information about damaged equipment. -->
+							<core:ExtensionPoint name="CustomerExtensionForReleases"/>
+							<VBox id="releaseContainer" visible="{appView>/data/bIsReleaseInvolved}">
+								<layoutData>
+									<layout:GridData id="idGridDataRelease" indent="L4 M4 S0" span="L4 M7 S12"/>
+								</layoutData>
+								<Label id="releaseTypeLabel" text="{i18n>releaseType}" labelFor="releaseType"/>
+								<Select id="releaseType" selectedKey="{ReleaseType}" forceSelection="false" items="{path: '/ReleaseTypes',sorter: { path: 'Description' }}">
+									<core:Item id="idItemReleaseType" key="{Code}" text="{Description}"/>
+								</Select>
+								<Label id="releaseChemicalLabel" text="{i18n>releaseChemical}" required="{appView>/data/bIsReleaseInvolved}" labelFor="releaseChemical"/>
+								<Input id="releaseChemical" placeholder="{i18n>releaseChemicalPhd}" maxLength="40" value="{MaterialDesc}"
+									app:mandatoryErrorMessage="{i18n>noMaterialName}" app:mandatoryErrorDescription="{i18n>noMaterialNameLong}"/>
+								<Label id="releaseAmountLabel" text="{i18n>releaseAmount}" labelFor="releaseChemical"/>
+								<Input id="releaseAmount" placeholder="{i18n>releaseAmountPhd}" maxLength="12"
+									value="{ path: 'MaterialRelQuan', type: 'sap.ui.model.odata.type.Decimal', constraints: { precision: 12, minimum: '0', minimumExclusive: true, scale: 'variable' } }"/>
+								<Label id="releaseUOMDescLabel" text="{i18n>releaseUOM}" labelFor="releaseUOM"/>
+								<Input id="releaseUOM" placeholder="{i18n>releaseUOMPhd}" maxLength="60" value="{appView>/data/sUOMDescription}" showValueHelp="true"
+									valueHelpOnly="true" valueHelpRequest="onUOMValueHelp" app:mandatoryErrorMessage="{i18n>noUOMName}"
+									app:mandatoryErrorDescription="{i18n>noUOMNameLong}"/>
+							</VBox>
+							<!--Are there any groups-->
+							<Label id="groupsRadioButtonLabel" text="{path: 'IncidentCategory', formatter: '.formatter.formatGroupsQuestion'}"
+								required="{appView>/data/bIsGroupsInvolved}" labelFor="mcGroup"/>
+							<RadioButtonGroup id="groupsRadioButton" ariaLabelledBy="releaseRadioButtonLabel"
+								visible="{=${IncidentCategory}!==${constants>/MODEL/ODATA/INC_CAT_INC}}" columns="2" select="onSelectGroupRadioButton">
+								<buttons>
+									<RadioButton id="groupRadioButtonYes" class="sapUiMediumMarginEnd" text="{i18n>yes}" ariaLabelledBy="releaseRadioButtonLabel"/>
+									<RadioButton id="groupRadioButtonNo" text="{i18n>no}" ariaLabelledBy="releaseRadioButtonLabel"/>
+								</buttons>
+							</RadioButtonGroup>
+							<VBox id="groupContainer" visible="{appView>/data/bIsGroupsInvolved}">
+								<layoutData>
+									<layout:GridData id="idGridDataGroups" indent="L4 M4 S0" span="L4 M7 S12"/>
+								</layoutData>
+								<MultiComboBox id="mcGroup" app:mandatoryErrorMessage="{i18n>noGroupsSelected}" app:mandatoryErrorDescription="{i18n>noGroupsSelectedLong}"
+									placeholder="{i18n>selectCircumstances}" items="{ path: '/I_IncidentGroupUnion'}">
+									<core:Item id="idItemIncidentGroupCode" key="{IncidentGroupCode}" text="{IncidentGroupCode_Text}"/>
+								</MultiComboBox>
+							</VBox>
+							<Label id="estRiskTypeLabel" text="{i18n>estimatedRisk}" labelFor="estRiskType"/>
+							<ComboBox id="estRiskType" placeholder="{i18n>selectEstRisk}" items="{path: '/EstRiskTypes',sorter: { path: 'Description' }}"
+								visible="{appView>/data/bIsGroupsInvolved}" change="onChangeEstRiskType">
+								<core:Item id="idItemEstRiskType" key="{Code}" text="{Description}"/>
+							</ComboBox>
+							<!-- Extension point for adding new sections in the Report Incident view. -->
+							<core:ExtensionPoint name="CustomerExtensionForCreateIncident"/>
+
+
+							<Label text="" required="true"/>
+<RadioButtonGroup id="incidentClassRB" columns="4" select="onClassificationChange">
+    
+    <buttons>
+        <RadioButton id="rbGOR" text="GOR"/>
+        <RadioButton id="rbHSR" text="HSR"/>
+        <RadioButton id="rbDGOR" text="DGOR"/>
+        <RadioButton id="rbSOR" text="SOR"/>
+    </buttons>
+</RadioButtonGroup>
+<!-- Reporting Person -->
+<Label text="Reporting Person"/>
+<Input id="reportingPerson" 
+       value="{appview>/data/sReportingPersonName}" 
+       placeholder="Enter reporting person"
+       width="20rem"
+	   showValueHelp="true"
+       valueHelpRequest=".onReportingPersonValueHelp">
+  
+</Input>
+<!-- Contact Number -->
+<Label text="Contact Number" required="true"/>
+<Input id="contactNumber" 
+       value="{ReporterPhone}" 
+       type="Tel"
+       placeholder="Enter contact number"
+       width="20rem">
+</Input>
+<!-- Date and Time of Incident -->
+<Label text="Date and Time of Incident" required="true"/>
+<DateTimePicker id="incidentDateTime" 
+                value="{IncidentUTCDateTime}"
+                placeholder="Select date and time"
+                displayFormat="medium"
+                valueFormat="yyyy-MM-dd'T'HH:mm:ss"
+				width="20rem">
+</DateTimePicker>
+
+<!-- Reported Station -->
+<Label text="Reported Station"/>
+<Input id="reportedStation" 
+       value="{ReportedStation}"
+       placeholder="Enter station code"
+       width="20rem">
+</Input>
+
+<!-- Location -->
+<Label text="Location"/>
+<Input id="incidentLocationCustom" 
+       value="{appView>/data/sLocationName}" 
+       showValueHelp="true"
+       placeholder="Search or enter location"
+       width="20rem">
+</Input>
+<!-- Was there any evidence -->
+<Label text="Was there any evidence"/>
+<TextArea id="evidenceDescription" 
+          value="{Evidence}"
+          placeholder="Describe any evidence"
+          rows="3"
+          maxLength="500"
+		  width="20rem">
+		  
+</TextArea>
+
+<!-- Occurrence Type -->
+<Label text="Occurrence Type"/>
+
+<!-- <Select id="occTypeSelect"
+        width="100%"
+        forceSelection="false"
+        items="{createView>/occTypes}">
+    <core:Item key="{key}" text="{text}"/>
+</Select> -->
+<!-- <Select id="occTypeSelect"
+        width="20rem" change="onOccTypeChange">
+</Select> -->
+<ComboBox id="occTypeSelect"
+                width="20rem" change="onOccTypeChange"></ComboBox>
+<Label text="Occurrence Classification"/>
+<!-- <Select id="occClassification" width="20rem">
+    <core:Item key="1" text="Minor"/>
+    <core:Item key="2" text="Major"/>
+</Select> -->
+<ComboBox
+    id="occClassification"
+    width="20rem"
+    placeholder="Select">
+
+    <core:Item key="1" text="Minor"/>
+    <core:Item key="2" text="Major"/>
+
+</ComboBox>
+
+<Panel
+    headerText="GSE Accident"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="gseAccident"
+    class="sapUiResponsiveMargin"
+    visible="{= ${gse>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+            <!-- GSE Involved -->
+            <Label text="GSE Involved" 
+       visible="{= ${gse>/visible} }"/>
+<HBox visible="{= ${gse>/visible} }" alignItems="Center">
+    
+    <Input placeholder="Add Equipment" showValueHelp="true">
+        <layoutData>
+            <FlexItemData growFactor="1"/>
+        </layoutData>
+    </Input>
+    <Button icon="sap-icon://add" 
+            tooltip="Add Equipment"
+            class="sapUiTinyMarginBegin"/>
+    <Button icon="sap-icon://delete" 
+            type="Reject"
+            tooltip="Remove"
+            class="sapUiTinyMarginBegin"/>
+</HBox> 
+            <!-- GSE Belongs To -->
+<Label text="GSE Belongs To" 
+       visible="{= ${gse>/visible} }"/>
+<Input placeholder="Enter GSE" 
+       visible="{= ${gse>/visible} }"
+       showValueHelp="true">
+   
+</Input>
+
+<!-- Any Property Damage -->
+<Label text="Any Property Damage" 
+       visible="{= ${gse>/visible} }"/>
+<Input placeholder="Enter Property Damage" 
+       visible="{= ${gse>/visible} }"
+       showValueHelp="true">
+    
+</Input>
+
+<!-- Property Damage Details -->
+<Label text="Property Damage Details" 
+       visible="{= ${gse>/visible} }"/>
+<Input placeholder="Enter details" 
+       visible="{= ${gse>/visible} }">
+   
+</Input>
+
+<!-- Was any material released -->
+<Label text="Was any material released" 
+       visible="{= ${gse>/visible} }"/>
+<RadioButtonGroup visible="{= ${gse>/visible} }" columns="2">
+    
+    <buttons>
+        <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+        <RadioButton text="No"/>
+    </buttons>
+</RadioButtonGroup>
+
+<!-- Involved Staff -->
+<Label text="Involved Staff" 
+       visible="{= ${gse>/visible} }"/>
+<HBox visible="{= ${gse>/visible} }" alignItems="Center">
+    
+    <Input placeholder="Enter staff">
+        <layoutData>
+            <FlexItemData growFactor="1"/>
+        </layoutData>
+    </Input>
+    <Button text="Add Multiple Involved Person"
+            class="sapUiSmallMarginBegin"/>
+</HBox>
+
+<!-- Stand No -->
+<Label text="Stand No" 
+       visible="{= ${gse>/visible} }"/>
+<Input placeholder="Enter StandNo" 
+       visible="{= ${gse>/visible} }">
+    
+</Input>
+
+        </form:SimpleForm>
+    </content>
+</Panel>
+
+
+
+
+
+
+
+
+<!-- GSE Involved -->
+
+
+<!-- Add Another Witness -->
+<!-- <Label text="" visible="{= ${gse>/visible} }"/>
+<Button text="Add Another Witness" 
+        visible="{= ${gse>/visible} }"
+        press="onAddWitness">
+  
+</Button> -->
+
+
+
+
+<!-- GSE1 : Aircraft Damage Occurrence -->
+<Panel
+    headerText="Aircraft Damage Occurrence"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="aircraftDmgOcc"
+    class="sapUiResponsiveMargin"
+    visible="{= ${gse1>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+
+                <!-- Airline involved -->
+                <Label text="Airline involved" 
+                    visible="{= ${gse1>/visible} }"/>
+                <Input placeholder="Enter airline" 
+                    visible="{= ${gse1>/visible} }"
+                    value="{gse1>/airline}"
+                    maxLength="100">
+                
+                </Input>
+
+                <!-- Flight No -->
+                <Label text="Flight No" 
+                    visible="{= ${gse1>/visible} }"/>
+                <Input placeholder="Enter flight number" 
+                    visible="{= ${gse1>/visible} }"
+                    value="{gse1>/flightNo}"
+                    maxLength="20">
+                    
+                </Input>
+
+                <!-- Aircraft type -->
+                <Label text="Aircraft type" 
+                    visible="{= ${gse1>/visible} }"/>
+                <Input placeholder="Enter aircraft type" 
+                    visible="{= ${gse1>/visible} }"
+                    value="{gse1>/aircraftType}"
+                    maxLength="50">
+                </Input>
+
+                <!-- Registration -->
+                <Label text="Registration" 
+                    visible="{= ${gse1>/visible} }"/>
+                <Input placeholder="Enter registration" 
+                    visible="{= ${gse1>/visible} }"
+                    value="{gse1>/registration}"
+                    maxLength="50">
+                    
+                </Input>
+
+                <!-- Stand No -->
+                <Label text="Stand No" 
+                    visible="{= ${gse1>/visible} }"/>
+                <Input placeholder="Enter stand number" 
+                    visible="{= ${gse1>/visible} }"
+                    value="{gse1>/standNo}"
+                    maxLength="20">
+                
+                </Input>
+
+                <!-- Involved Staff -->
+                <Label text="Involved Staff" 
+                    visible="{= ${gse1>/visible} }"/>
+                <HBox visible="{= ${gse1>/visible} }" alignItems="Center">
+                    
+                    <Input placeholder="Enter staff name" 
+                        value="{gse1>/involvedStaff}"
+                        maxLength="100">
+                        <layoutData>
+                            <FlexItemData growFactor="1"/>
+                        </layoutData>
+                    </Input>
+                    <Button text="Add Multiple Involved Persons"
+                            press="onAddInvolvedPersonsGSE1"
+                            class="sapUiSmallMarginBegin"/>
+                </HBox>
+
+                <!-- Operations phase -->
+                <Label text="Operations phase" 
+                    visible="{= ${gse1>/visible} }"/>
+                <!-- <Select visible="{= ${gse1>/visible} }"
+                        selectedKey="{gse1>/operationsPhase}"
+                        forceSelection="false">
+                
+                    <core:Item key="arrival" text="Arrival"/>
+                    <core:Item key="departure" text="Departure"/>
+                    <core:Item key="turnaround" text="Turnaround"/>
+                    <core:Item key="parking" text="Parking"/>
+                </Select> -->
+                <ComboBox
+    visible="{= ${gse1>/visible} }"
+    selectedKey="{gse1>/operationsPhase}"
+    placeholder="--Select--">
+
+    <core:Item key="arrival" text="Arrival"/>
+    <core:Item key="departure" text="Departure"/>
+    <core:Item key="turnaround" text="Turnaround"/>
+    <core:Item key="parking" text="Parking"/>
+</ComboBox>
+
+
+                <!-- Origin -->
+                <Label text="Origin" 
+                    visible="{= ${gse1>/visible} }"/>
+                <Input placeholder="Enter origin airport" 
+                    visible="{= ${gse1>/visible} }"
+                    value="{gse1>/origin}"
+                    maxLength="10"
+                    showValueHelp="true">
+
+                </Input>
+
+                <!-- Destination -->
+                <Label text="Destination" 
+                    visible="{= ${gse1>/visible} }"/>
+                <Input placeholder="Enter destination airport" 
+                    visible="{= ${gse1>/visible} }"
+                    value="{gse1>/destination}"
+                    maxLength="10"
+                    showValueHelp="true">
+                    
+                </Input>
+
+                <!-- Scheduled Dep -->
+                <Label text="Scheduled Dep" 
+                    visible="{= ${gse1>/visible} }"/>
+                <DateTimePicker visible="{= ${gse1>/visible} }"
+                                value="{gse1>/scheduledDep}"
+                                placeholder="Select scheduled departure"
+                                displayFormat="medium"
+                                valueFormat="yyyy-MM-dd'T'HH:mm:ss">
+                    
+                </DateTimePicker>
+
+                <!-- Actual Dep -->
+                <Label text="Actual Dep" 
+                    visible="{= ${gse1>/visible} }"/>
+                <DateTimePicker visible="{= ${gse1>/visible} }"
+                                value="{gse1>/actualDep}"
+                                placeholder="Select actual departure"
+                                displayFormat="medium"
+                                valueFormat="yyyy-MM-dd'T'HH:mm:ss">
+                    
+                </DateTimePicker>
+
+                <!-- GSE involved -->
+                <Label text="GSE involved" 
+                    visible="{= ${gse1>/visible} }"/>
+                <HBox visible="{= ${gse1>/visible} }" alignItems="Center">
+                
+                    <Input placeholder="Enter GSE" 
+                        value="{gse1>/gseInvolved}"
+                        maxLength="100"
+                        showValueHelp="true">
+                        <layoutData>
+                            <FlexItemData growFactor="1"/>
+                        </layoutData>
+                    </Input>
+                    <Button icon="sap-icon://add" 
+                            tooltip="Add GSE"
+                            press="onAddGSEInvolvedGSE1"
+                            class="sapUiTinyMarginBegin"/>
+                </HBox>
+
+                </form:SimpleForm>
+    </content>
+</Panel>
+
+<!-- GSE2 : Aircraft Damage Noticed -->
+<Panel
+    headerText="Aircraft Damage Noticed"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="aircraftDmgNot"
+    class="sapUiResponsiveMargin"
+    visible="{= ${gse2>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+                            <Label text="Airline involved" visible="{= ${gse2>/visible} }"/>
+                            <Input placeholder="Enter airline" 
+                                visible="{= ${gse2>/visible} }"
+                                value="{gse2>/airline}"
+                                maxLength="100">
+
+                            </Input>
+
+                            <Label text="Flight No" visible="{= ${gse2>/visible} }"/>
+                            <Input placeholder="Enter flight number" 
+                                visible="{= ${gse2>/visible} }"
+                                value="{gse2>/flightNo}"
+                                maxLength="20">
+
+                            </Input>
+
+                            <Label text="Aircraft type" visible="{= ${gse2>/visible} }"/>
+                            <Input placeholder="Enter aircraft type" 
+                                visible="{= ${gse2>/visible} }"
+                                value="{gse2>/aircraftType}"
+                                maxLength="50">
+
+                            </Input>
+
+                            <Label text="Registration" visible="{= ${gse2>/visible} }"/>
+                            <Input placeholder="Enter registration" 
+                                visible="{= ${gse2>/visible} }"
+                                value="{gse2>/registration}"
+                                maxLength="50">
+
+                            </Input>
+
+                            <Label text="Stand No" visible="{= ${gse2>/visible} }"/>
+                            <Input placeholder="Enter stand number" 
+                                visible="{= ${gse2>/visible} }"
+                                value="{gse2>/standNo}"
+                                maxLength="20">
+
+                            </Input>
+
+                            <Label text="Involved Staff" visible="{= ${gse2>/visible} }"/>
+                            <HBox visible="{= ${gse2>/visible} }" alignItems="Center">
+
+                                <Input placeholder="Enter staff name" 
+                                    value="{gse2>/involvedStaff}"
+                                    maxLength="100">
+                                    <layoutData>
+                                        <FlexItemData growFactor="1"/>
+                                    </layoutData>
+                                </Input>
+                                <Button text="Add Multiple Involved Persons"
+                                        press="onAddInvolvedPersonsGSE2"
+                                        class="sapUiSmallMarginBegin"/>
+                            </HBox>
+
+                            <Label text="Operations phase" visible="{= ${gse2>/visible} }"/>
+                            <!-- <Select visible="{= ${gse2>/visible} }"
+                                    selectedKey="{gse2>/operationsPhase}"
+                                    forceSelection="false">
+
+                                <core:Item key="arrival" text="Arrival"/>
+                                <core:Item key="departure" text="Departure"/>
+                                <core:Item key="turnaround" text="Turnaround"/>
+                                <core:Item key="parking" text="Parking"/>
+                            </Select> -->
+
+                            <ComboBox
+    visible="{= ${gse2>/visible} }"
+    selectedKey="{gse2>/operationsPhase}"
+    placeholder="--Select--">
+
+    <core:Item key="arrival" text="Arrival"/>
+    <core:Item key="departure" text="Departure"/>
+    <core:Item key="turnaround" text="Turnaround"/>
+    <core:Item key="parking" text="Parking"/>
+</ComboBox>
+
+
+                            <Label text="Origin" visible="{= ${gse2>/visible} }"/>
+                            <Input placeholder="Enter origin airport" 
+                                visible="{= ${gse2>/visible} }"
+                                value="{gse2>/origin}"
+                                maxLength="10"
+                                showValueHelp="true">
+
+                            </Input>
+
+                            <Label text="Destination" visible="{= ${gse2>/visible} }"/>
+                            <Input placeholder="Enter destination airport" 
+                                visible="{= ${gse2>/visible} }"
+                                value="{gse2>/destination}"
+                                maxLength="10"
+                                showValueHelp="true">
+                            
+                            </Input>
+
+                            <Label text="Scheduled Dep" visible="{= ${gse2>/visible} }"/>
+                            <DateTimePicker visible="{= ${gse2>/visible} }"
+                                            value="{gse2>/scheduledDep}"
+                                            placeholder="Select scheduled departure"
+                                            displayFormat="medium"
+                                            valueFormat="yyyy-MM-dd'T'HH:mm:ss">
+                            
+                            </DateTimePicker>
+
+                            <Label text="GSE involved" visible="{= ${gse2>/visible} }"/>
+                            <HBox visible="{= ${gse2>/visible} }" alignItems="Center">
+                            
+                                <Input placeholder="Enter GSE" 
+                                    value="{gse2>/gseInvolved}"
+                                    maxLength="100"
+                                    showValueHelp="true">
+                                    <layoutData>
+                                        <FlexItemData growFactor="1"/>
+                                    </layoutData>
+                                </Input>
+                                <Button icon="sap-icon://add" 
+                                        tooltip="Add GSE"
+                                        press="onAddGSEInvolvedGSE2"
+                                        class="sapUiTinyMarginBegin"/>
+                            </HBox>
+                            </form:SimpleForm>
+    </content>
+</Panel>
+
+<!-- GSE3 : Aircraft Loading Error -->
+<Panel
+    headerText="Aircraft Loading Error"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="aircraftLdgErr"
+    class="sapUiResponsiveMargin"
+    visible="{= ${gse3>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+                            <Label text="Loading Error type" visible="{= ${gse3>/visible} }"/>
+                            <!-- <Select visible="{= ${gse3>/visible} }"
+                                    selectedKey="{gse3>/loadingErrorType}"
+                                    forceSelection="false">
+                            
+                                <core:Item key="overload" text="Overload"/>
+                                <core:Item key="underload" text="Underload"/>
+                                <core:Item key="imbalance" text="Imbalance"/>
+                                <core:Item key="other" text="Other"/>
+                                
+                            </Select> -->
+                            <ComboBox
+    visible="{= ${gse3>/visible} }"
+    selectedKey="{gse3>/loadingErrorType}"
+    placeholder="--Select--">
+
+    <core:Item key="overload" text="Overload"/>
+    <core:Item key="underload" text="Underload"/>
+    <core:Item key="imbalance" text="Imbalance"/>
+    <core:Item key="other" text="Other"/>
+</ComboBox>
+
+
+                            <Label text="Airline" visible="{= ${gse3>/visible} }"/>
+                            <Input placeholder="Enter airline" 
+                                visible="{= ${gse3>/visible} }"
+                                value="{gse3>/airline}"
+                                maxLength="100">
+
+                            </Input>
+
+                            <Label text="Flight No" visible="{= ${gse3>/visible} }"/>
+                            <Input placeholder="Enter flight number" 
+                                visible="{= ${gse3>/visible} }"
+                                value="{gse3>/flightNo}"
+                                maxLength="20">
+                            
+                            </Input>
+
+                            <Label text="Aircraft type" visible="{= ${gse3>/visible} }"/>
+                            <Input placeholder="Enter aircraft type" 
+                                visible="{= ${gse3>/visible} }"
+                                value="{gse3>/aircraftType}"
+                                maxLength="50">
+                            
+                            </Input>
+
+                            <Label text="Registration" visible="{= ${gse3>/visible} }"/>
+                            <Input placeholder="Enter registration" 
+                                visible="{= ${gse3>/visible} }"
+                                value="{gse3>/registration}"
+                                maxLength="50">
+
+                            </Input>
+
+                            <Label text="Stand No" visible="{= ${gse3>/visible} }"/>
+                            <Input placeholder="Enter stand number" 
+                                visible="{= ${gse3>/visible} }"
+                                value="{gse3>/standNo}"
+                                maxLength="20">
+
+                            </Input>
+
+                            <Label text="Involved Staff" visible="{= ${gse3>/visible} }"/>
+                            <HBox visible="{= ${gse3>/visible} }" alignItems="Center">
+                            
+                                <Input placeholder="Enter staff name" 
+                                    value="{gse3>/involvedStaff}"
+                                    maxLength="100">
+                                    <layoutData>
+                                        <FlexItemData growFactor="1"/>
+                                    </layoutData>
+                                </Input>
+                                <Button text="Add Multiple Involved Persons"
+                                        press="onAddInvolvedPersonsGSE3"
+                                        class="sapUiSmallMarginBegin"/>
+                            </HBox>
+
+                            <Label text="Flown / Not Flown" visible="{= ${gse3>/visible} }"/>
+                            <!-- <Select visible="{= ${gse3>/visible} }"
+                                    selectedKey="{gse3>/flownStatus}"
+                                    forceSelection="false">
+                            
+                                <core:Item key="flown" text="Flown"/>
+                                <core:Item key="not_flown" text="Not Flown"/>
+                            </Select> -->
+                            <ComboBox visible="{= ${gse3>/visible} }"
+                                    selectedKey="{gse3>/flownStatus}"
+                                    placeholder="--Select--">
+                            
+                                <core:Item key="flown" text="Flown"/>
+                                <core:Item key="not_flown" text="Not Flown"/>
+                            </ComboBox>
+
+                            <Label text="Weight difference" visible="{= ${gse3>/visible} }"/>
+                            <Input placeholder="Enter weight difference (kg)" 
+                                visible="{= ${gse3>/visible} }"
+                                value="{gse3>/weightDifference}"
+                                type="Number"
+                                maxLength="10">
+                            
+                            </Input>
+
+                            <Label text="Origin - Destination" visible="{= ${gse3>/visible} }"/>
+                            <Input placeholder="Enter route (e.g., LAX-JFK)" 
+                                visible="{= ${gse3>/visible} }"
+                                value="{gse3>/route}"
+                                maxLength="50">
+                            
+                            </Input>
+
+                            <Label text="Scheduled Dep" visible="{= ${gse3>/visible} }"/>
+                            <DateTimePicker visible="{= ${gse3>/visible} }"
+                                            value="{gse3>/scheduledDep}"
+                                            placeholder="Select scheduled departure"
+                                            displayFormat="medium"
+                                            valueFormat="yyyy-MM-dd'T'HH:mm:ss">
+                            
+                            </DateTimePicker>
+
+                            <Label text="Actual Dep" visible="{= ${gse3>/visible} }"/>
+                            <DateTimePicker visible="{= ${gse3>/visible} }"
+                                            value="{gse3>/actualDep}"
+                                            placeholder="Select actual departure"
+                                            displayFormat="medium"
+                                            valueFormat="yyyy-MM-dd'T'HH:mm:ss">
+                            
+                            </DateTimePicker>
+
+                            <Label text="GSE involved" visible="{= ${gse3>/visible} }"/>
+                            <HBox visible="{= ${gse3>/visible} }" alignItems="Center">
+                                
+                                <Input placeholder="Enter GSE" 
+                                    value="{gse3>/gseInvolved}"
+                                    maxLength="100"
+                                    showValueHelp="true">
+                                    <layoutData>
+                                        <FlexItemData growFactor="1"/>
+                                    </layoutData>
+                                </Input>
+                                <Button icon="sap-icon://add" 
+                                        tooltip="Add GSE"
+                                        press="onAddGSEInvolvedGSE3"
+                                        class="sapUiTinyMarginBegin"/>
+                            </HBox>
+                            </form:SimpleForm>
+    </content>
+</Panel>
+
+<!-- GSE4 : Boarding / Check-in Error -->
+
+<Panel
+    headerText="Boarding / Check-in Error"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="brdngchckerr"
+    class="sapUiResponsiveMargin"
+    visible="{= ${gse4>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+
+<Label text="Pax flown / Not flown" visible="{= ${gse4>/visible} }"/>
+<ComboBox
+    visible="{= ${gse4>/visible} }"
+    selectedKey="{gse4>/paxStatus}"
+    placeholder="--Select--">
+
+    <core:Item key="flown" text="Flown"/>
+    <core:Item key="not_flown" text="Not Flown"/>
+</ComboBox>
+<Label text="Airline" visible="{= ${gse4>/visible} }"/>
+<Input placeholder="Enter airline" 
+       visible="{= ${gse4>/visible} }"
+       value="{gse4>/airline}"
+       maxLength="100">
+   
+</Input>
+
+<Label text="Flight No" visible="{= ${gse4>/visible} }"/>
+<Input placeholder="Enter flight number" 
+       visible="{= ${gse4>/visible} }"
+       value="{gse4>/flightNo}"
+       maxLength="20">
+ 
+</Input>
+
+<Label text="Aircraft type" visible="{= ${gse4>/visible} }"/>
+<Input placeholder="Enter aircraft type" 
+       visible="{= ${gse4>/visible} }"
+       value="{gse4>/aircraftType}"
+       maxLength="50">
+   
+</Input>
+
+<Label text="Boarding Gate No" visible="{= ${gse4>/visible} }"/>
+<Input placeholder="Enter gate number" 
+       visible="{= ${gse4>/visible} }"
+       value="{gse4>/gateNo}"
+       maxLength="10">
+ 
+</Input>
+
+<Label text="Stand No" visible="{= ${gse4>/visible} }"/>
+<Input placeholder="Enter stand number" 
+       visible="{= ${gse4>/visible} }"
+       value="{gse4>/standNo}"
+       maxLength="20">
+
+</Input>
+
+<Label text="Involved Staff" visible="{= ${gse4>/visible} }"/>
+<HBox visible="{= ${gse4>/visible} }" alignItems="Center">
+
+    <Input placeholder="Enter staff name" 
+           value="{gse4>/involvedStaff}"
+           maxLength="100">
+        <layoutData>
+            <FlexItemData growFactor="1"/>
+        </layoutData>
+    </Input>
+    <Button text="Add Multiple Involved Persons"
+            press="onAddInvolvedPersonsGSE4"
+            class="sapUiSmallMarginBegin"/>
+</HBox>
+
+<Label text="Pax joining / transit" visible="{= ${gse4>/visible} }"/>
+<!-- <Select visible="{= ${gse4>/visible} }"
+        selectedKey="{gse4>/paxType}"
+        forceSelection="false">
+    <core:Item key="joining" text="Joining"/>
+    <core:Item key="transit" text="Transit"/>
+</Select> -->
+<ComboBox visible="{= ${gse4>/visible} }"
+        selectedKey="{gse4>/paxType}"
+        placeholder="--Select--">
+    <core:Item key="joining" text="Joining"/>
+    <core:Item key="transit" text="Transit"/>
+</ComboBox>
+
+<Label text="Origin - Destination" visible="{= ${gse4>/visible} }"/>
+<Input placeholder="Enter route (e.g., LAX-JFK)" 
+       visible="{= ${gse4>/visible} }"
+       value="{gse4>/route}"
+       maxLength="50">
+	   
+   
+</Input>
+
+<Label text="Scheduled Dep" visible="{= ${gse4>/visible} }"/>
+<DateTimePicker visible="{= ${gse4>/visible} }"
+                value="{gse4>/scheduledDep}"
+                placeholder="Select scheduled departure"
+                displayFormat="medium"
+                valueFormat="yyyy-MM-dd'T'HH:mm:ss">
+  
+</DateTimePicker>
+
+<Label text="Actual Dep" visible="{= ${gse4>/visible} }"/>
+<DateTimePicker visible="{= ${gse4>/visible} }"
+                value="{gse4>/actualDep}"
+                placeholder="Select actual departure"
+                displayFormat="medium"
+                valueFormat="yyyy-MM-dd'T'HH:mm:ss">
+   
+</DateTimePicker>
+
+
+</form:SimpleForm>
+    </content>
+</Panel>
+
+<!-- JSE : Injured / Sick Staff -->
+<Panel
+    headerText="Injured / Sick Staff"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="injurySickstf"
+    class="sapUiResponsiveMargin"
+    visible="{= ${jse>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+                            <Label text="Causality type" visible="{= ${jse>/visible} }"/>
+                            <!-- <Select visible="{= ${jse>/visible} }"
+                                    selectedKey="{jse>/casualityType}"
+                                    forceSelection="false">
+                            
+                                <core:Item key="injury" text="Injury"/>
+                                <core:Item key="illness" text="Illness"/>
+                                <core:Item key="fatality" text="Fatality"/>
+                            </Select> -->
+                            <ComboBox visible="{= ${jse>/visible} }"
+                                    selectedKey="{jse>/casualityType}"
+                                    placeholder="--Select--">
+                            
+                                <core:Item key="injury" text="Injury"/>
+                                <core:Item key="illness" text="Illness"/>
+                                <core:Item key="fatality" text="Fatality"/>
+                            </ComboBox>
+
+                            <Label text="Nature of injury / illness" visible="{= ${jse>/visible} }"/>
+                            <!-- <Select visible="{= ${jse>/visible} }"
+                                    selectedKey="{jse>/injuryNature}"
+                                    forceSelection="false">
+                            
+                                <core:Item key="minor" text="Minor"/>
+                                <core:Item key="moderate" text="Moderate"/>
+                                <core:Item key="serious" text="Serious"/>
+                                <core:Item key="critical" text="Critical"/>
+                            </Select> -->
+                            <ComboBox visible="{= ${jse>/visible} }"
+                                    selectedKey="{jse>/injuryNature}"
+                                    placeholder="--Select--">
+                            
+                                <core:Item key="minor" text="Minor"/>
+                                <core:Item key="moderate" text="Moderate"/>
+                                <core:Item key="serious" text="Serious"/>
+                                <core:Item key="critical" text="Critical"/>
+                            </ComboBox>
+
+                            <Label text="Injured staff company name" visible="{= ${jse>/visible} }"/>
+                            <Input placeholder="Enter company name" 
+                                visible="{= ${jse>/visible} }"
+                                value="{jse>/companyName}"
+                                maxLength="100">
+                            
+                            </Input>
+
+                            <Label text="Injured / sick staff belongs to" visible="{= ${jse>/visible} }"/>
+                            <!-- <Select visible="{= ${jse>/visible} }"
+                                    selectedKey="{jse>/staffBelongsTo}"
+                                    forceSelection="false">
+                            
+                                <core:Item key="airport" text="Airport"/>
+                                <core:Item key="airline" text="Airline"/>
+                                <core:Item key="ground_handler" text="Ground Handler"/>
+                                <core:Item key="contractor" text="Contractor"/>
+                                <core:Item key="other" text="Other"/>
+                            </Select> -->
+
+                             <ComboBox visible="{= ${jse>/visible} }"
+                                    selectedKey="{jse>/staffBelongsTo}"
+                                    placeholder="--Select--">
+                            
+                                <core:Item key="airport" text="Airport"/>
+                                <core:Item key="airline" text="Airline"/>
+                                <core:Item key="ground_handler" text="Ground Handler"/>
+                                <core:Item key="contractor" text="Contractor"/>
+                                <core:Item key="other" text="Other"/>
+                            </ComboBox>
+
+                            <Label text="Body parts affected" visible="{= ${jse>/visible} }"/>
+                            <Input placeholder="Enter affected body parts" 
+                                visible="{= ${jse>/visible} }"
+                                value="{jse>/bodyParts}"
+                                maxLength="200">
+                            
+                            </Input>
+
+                            <Label text="IP staff number" visible="{= ${jse>/visible} }"/>
+                            <Input placeholder="Enter staff number" 
+                                visible="{= ${jse>/visible} }"
+                                value="{jse>/staffNumber}"
+                                maxLength="50">
+                            
+                            </Input>
+
+                            <Label text="IP mob number" visible="{= ${jse>/visible} }"/>
+                            <Input placeholder="Enter mobile number" 
+                                visible="{= ${jse>/visible} }"
+                                value="{jse>/mobileNumber}"
+                                type="Tel"
+                                maxLength="20">
+                            
+                            </Input>
+
+                            <Label text="IP email address" visible="{= ${jse>/visible} }"/>
+                            <Input placeholder="Enter email address" 
+                                visible="{= ${jse>/visible} }"
+                                value="{jse>/email}"
+                                type="Email"
+                                maxLength="100">
+                            
+                            </Input>
+
+                            <Label text="Detailed description of incident location" visible="{= ${jse>/visible} }"/>
+                            <TextArea placeholder="Enter detailed description" 
+                                    visible="{= ${jse>/visible} }"
+                                    value="{jse>/locationDescription}"
+                                    rows="4"
+                                    maxLength="1000">
+                            
+                            </TextArea>
+
+                            <Label text="More than 1 person injured" visible="{= ${jse>/visible} }"/>
+                            <!-- <Select visible="{= ${jse>/visible} }"
+                                    selectedKey="{jse>/multipleInjured}">
+
+                                <core:Item key="Y" text="Yes"/>
+                                <core:Item key="N" text="No"/>
+                            </Select> -->
+                            <!-- <ComboBox visible="{= ${jse>/visible} }"
+                                    selectedKey="{jse>/multipleInjured}">
+
+                                <core:Item key="Y" text="Yes"/>
+                                <core:Item key="N" text="No"/>
+                            </ComboBox> -->
+                             <RadioButtonGroup columns="2" 
+                                            visible="{= ${jse>/visible} }"
+                                            selectedIndex="{jse>/lineManagerNotified}">
+
+                                <buttons>
+                                    <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+                                    <RadioButton text="No"/>
+                                </buttons>
+                            </RadioButtonGroup>
+                            
+
+                            <Label text="Additional Injured / sick staff details" visible="{= ${jse>/visible} }"/>
+                            <TextArea placeholder="Enter additional details" 
+                                    visible="{= ${jse>/visible} }"
+                                    value="{jse>/additionalDetails}"
+                                    rows="4"
+                                    maxLength="1000">
+
+                            </TextArea>
+
+
+</form:SimpleForm>
+    </content>
+</Panel>
+
+<!-- JSE1 : Post Incident Action -->
+<Panel
+    headerText="Post Incident Action"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="postIncAct"
+    class="sapUiResponsiveMargin"
+    visible="{= ${jse1>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+
+                            <Label text="Line Manager notified" visible="{= ${jse1>/visible} }"/>
+                            <RadioButtonGroup columns="2" 
+                                            visible="{= ${jse1>/visible} }"
+                                            selectedIndex="{jse1>/lineManagerNotified}">
+
+                                <buttons>
+                                    <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+                                    <RadioButton text="No"/>
+                                </buttons>
+                            </RadioButtonGroup>
+
+                            <Label text="First aid provided?" visible="{= ${jse1>/visible} }"/>
+                            <RadioButtonGroup columns="2" 
+                                            visible="{= ${jse1>/visible} }"
+                                            selectedIndex="{jse1>/firstAidProvided}">
+                            
+                                <buttons>
+                                    <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+                                    <RadioButton text="No"/>
+                                </buttons>
+                            </RadioButtonGroup>
+
+                            <Label text="Ambulance service involved" visible="{= ${jse1>/visible} }"/>
+                            <RadioButtonGroup columns="2" 
+                                            visible="{= ${jse1>/visible} }"
+                                            selectedIndex="{jse1>/ambulanceInvolved}">
+                                
+                                <buttons>
+                                    <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+                                    <RadioButton text="No"/>
+                                </buttons>
+                            </RadioButtonGroup>
+
+                            <Label text="Went to airport clinic" visible="{= ${jse1>/visible} }"/>
+                            <RadioButtonGroup columns="2" 
+                                            visible="{= ${jse1>/visible} }"
+                                            selectedIndex="{jse1>/wentToClinic}">
+                                
+                                <buttons>
+                                    <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+                                    <RadioButton text="No"/>
+                                </buttons>
+                            </RadioButtonGroup>
+
+                            <Label text="Went external hospital" visible="{= ${jse1>/visible} }"/>
+                            <RadioButtonGroup columns="2" 
+                                            visible="{= ${jse1>/visible} }"
+                                            selectedIndex="{jse1>/wentToHospital}">
+                                
+                                <buttons>
+                                    <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+                                    <RadioButton text="No"/>
+                                </buttons>
+                            </RadioButtonGroup>
+
+                            <Label text="Line Manager name" visible="{= ${jse1>/visible} }"/>
+                            <Input placeholder="Enter line manager name" 
+                                visible="{= ${jse1>/visible} }"
+                                value="{jse1>/lineManagerName}"
+                                maxLength="100">
+                                
+                            </Input>
+
+                            <Label text="First aid provider name" visible="{= ${jse1>/visible} }"/>
+                            <Input placeholder="Enter first aid provider name" 
+                                visible="{= ${jse1>/visible} }"
+                                value="{jse1>/firstAidProviderName}"
+                                maxLength="100">
+                                
+                            </Input>
+
+</form:SimpleForm>
+    </content>
+</Panel>
+<!-- JSE2 : Incident Witness Details -->
+<Panel
+    headerText="Incident Witness Details"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="incWitDetls"
+    class="sapUiResponsiveMargin"
+    visible="{= ${jse2>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+<Label text="Witness name" visible="{= ${jse2>/visible} }"/>
+<Input placeholder="Enter witness name" 
+       visible="{= ${jse2>/visible} }"
+       value="{jse2>/witnessName}"
+       maxLength="100">
+   
+</Input>
+
+<Label text="Witness company name" visible="{= ${jse2>/visible} }"/>
+<Input placeholder="Enter company name" 
+       visible="{= ${jse2>/visible} }"
+       value="{jse2>/companyName}"
+       maxLength="100">
+   
+</Input>
+
+<Label text="Witness employee ID" visible="{= ${jse2>/visible} }"/>
+<Input placeholder="Enter employee ID" 
+       visible="{= ${jse2>/visible} }"
+       value="{jse2>/employeeId}"
+       maxLength="50">
+    
+</Input>
+
+<Label text="Witness contact number" visible="{= ${jse2>/visible} }"/>
+<Input placeholder="Enter contact number" 
+       visible="{= ${jse2>/visible} }"
+       value="{jse2>/contactNumber}"
+       type="Tel"
+       maxLength="20">
+   
+</Input>
+
+<Label text="Witness statement attached" visible="{= ${jse2>/visible} }"/>
+<RadioButtonGroup columns="2" 
+                  visible="{= ${jse2>/visible} }"
+                  selectedIndex="{jse2>/statementAttached}">
+   
+    <buttons>
+        <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+        <RadioButton text="No"/>
+    </buttons>
+</RadioButtonGroup>
+
+</form:SimpleForm>
+    </content>
+</Panel>
+
+<!-- JSE3 : Any GSE Involvement in Injury Case -->
+<Panel
+    headerText="Any GSE Involvement in Injury Case"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="anyGseInvlmnt"
+    class="sapUiResponsiveMargin"
+    visible="{= ${jse3>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+<Label text="GSE 1 Involved" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Enter GSE type" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/gse1Involved}"
+       maxLength="100">
+    
+</Input>
+
+<Label text="GSE 1 No" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Enter GSE number" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/gse1No}"
+       maxLength="50">
+    
+</Input>
+
+<Label text="GSE belongs to" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Enter owner/operator" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/gse1BelongsTo}"
+       maxLength="100">
+   
+</Input>
+
+<Label text="GSE 2 Involved" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Enter GSE type" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/gse2Involved}"
+       maxLength="100">
+    
+</Input>
+
+<Label text="GSE 2 No" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Enter GSE number" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/gse2No}"
+       maxLength="50">
+   
+</Input>
+
+<Label text="GSE belongs to" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Enter owner/operator" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/gse2BelongsTo}"
+       maxLength="100">
+    
+</Input>
+
+<Label text="Any Property damage" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Yes/No and brief description" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/propertyDamage}"
+       maxLength="200">
+    
+</Input>
+
+<Label text="Property damage details" visible="{= ${jse3>/visible} }"/>
+<TextArea placeholder="Enter detailed description" 
+          visible="{= ${jse3>/visible} }"
+          value="{jse3>/damageDetails}"
+          rows="4"
+          maxLength="1000">
+   
+</TextArea>
+
+<Label text="Was any material released" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Yes/No and material type" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/materialReleased}"
+       maxLength="200">
+    
+</Input>
+
+<Label text="Location" visible="{= ${jse3>/visible} }"/>
+<!-- <Select visible="{= ${jse3>/visible} }"
+        selectedKey="{jse3>/location}"
+        forceSelection="false">
+   
+    <core:Item key="apron" text="Apron"/>
+    <core:Item key="terminal" text="Terminal"/>
+    <core:Item key="runway" text="Runway"/>
+    <core:Item key="taxiway" text="Taxiway"/>
+    <core:Item key="cargo" text="Cargo Area"/>
+    <core:Item key="other" text="Other"/>
+</Select> -->
+
+<ComboBox visible="{= ${jse3>/visible} }"
+        selectedKey="{jse3>/location}"
+        placeholder="--Select--">
+   
+    <core:Item key="apron" text="Apron"/>
+    <core:Item key="terminal" text="Terminal"/>
+    <core:Item key="runway" text="Runway"/>
+    <core:Item key="taxiway" text="Taxiway"/>
+    <core:Item key="cargo" text="Cargo Area"/>
+    <core:Item key="other" text="Other"/>
+</ComboBox>
+
+<Label text="GSE Operator name" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Enter operator name" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/operatorName}"
+       maxLength="100">
+   
+</Input>
+
+<Label text="Operator statement available" visible="{= ${jse3>/visible} }"/>
+<RadioButtonGroup columns="2" 
+                  visible="{= ${jse3>/visible} }"
+                  selectedIndex="{jse3>/statementAvailable}">
+    
+    <buttons>
+        <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+        <RadioButton text="No"/>
+    </buttons>
+</RadioButtonGroup>
+
+<Label text="Operator Contact number" visible="{= ${jse3>/visible} }"/>
+<Input placeholder="Enter contact number" 
+       visible="{= ${jse3>/visible} }"
+       value="{jse3>/operatorContact}"
+       type="Tel"
+       maxLength="20">
+    
+</Input>
+</form:SimpleForm>
+    </content>
+</Panel>
+
+<!-- dgor : DGOR Dangerous Goods -->
+<Panel
+    headerText="DGOR Dangerous Goods"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="dgor"
+    class="sapUiResponsiveMargin"
+    visible="{= ${dgor>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+<Label text="Airline" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter airline" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/airline}"
+       maxLength="100">
+    
+</Input>
+
+<Label text="Flight Date" visible="{= ${dgor>/visible} }"/>
+<DatePicker visible="{= ${dgor>/visible} }"
+            value="{dgor>/flightDate}"
+            placeholder="Select flight date"
+            displayFormat="medium"
+            valueFormat="yyyy-MM-dd">
+   
+</DatePicker>
+
+<Label text="Flight Number" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter flight number" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/flightNumber}"
+       maxLength="20">
+   
+</Input>
+
+<Label text="Aircraft Registration" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter registration" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/aircraftReg}"
+       maxLength="50">
+    
+</Input>
+
+<Label text="Aircraft type" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter aircraft type" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/aircraftType}"
+       maxLength="50">
+    
+</Input>
+
+<Label text="Origin Airport" visible="{= ${dgor>/visible} }"/>
+<!-- <Select visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/originAirport}"
+        
+        forceSelection="false">
+    
+</Select> -->
+<ComboBox visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/originAirport}"
+        
+        placeholder="--Select--">
+    
+</ComboBox>
+
+<Label text="Destination airport" visible="{= ${dgor>/visible} }"/>
+<!-- <Select visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/destAirport}"
+        forceSelection="false">
+   
+</Select> -->
+<ComboBox visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/originAirport}"
+        
+        placeholder="--Select--">
+    
+</ComboBox>
+
+<Label text="Origin of the goods"  visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter goods origin" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/goodsOrigin}"
+       maxLength="100">
+   
+</Input>
+
+<Label text="Proper shipping name" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter proper shipping name" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/shippingName}"
+       maxLength="200">
+   
+</Input>
+
+<Label text="UN/ID number" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter UN/ID number" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/unNumber}"
+       maxLength="20">
+  
+</Input>
+
+<Label text="Class/division" visible="{= ${dgor>/visible} }"/>
+<!-- <Select visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/classDivision}"
+        forceSelection="false">
+    <core:Item key="1" text="Class 1 - Explosives"/>
+    <core:Item key="2" text="Class 2 - Gases"/>
+    <core:Item key="3" text="Class 3 - Flammable Liquids"/>
+    <core:Item key="4" text="Class 4 - Flammable Solids"/>
+    <core:Item key="5" text="Class 5 - Oxidizing Substances"/>
+    <core:Item key="6" text="Class 6 - Toxic Substances"/>
+    <core:Item key="7" text="Class 7 - Radioactive Material"/>
+    <core:Item key="8" text="Class 8 - Corrosives"/>
+    <core:Item key="9" text="Class 9 - Miscellaneous"/>
+</Select> -->
+<ComboBox visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/classDivision}"
+        placeholder="--Select--">
+    <core:Item key="1" text="Class 1 - Explosives"/>
+    <core:Item key="2" text="Class 2 - Gases"/>
+    <core:Item key="3" text="Class 3 - Flammable Liquids"/>
+    <core:Item key="4" text="Class 4 - Flammable Solids"/>
+    <core:Item key="5" text="Class 5 - Oxidizing Substances"/>
+    <core:Item key="6" text="Class 6 - Toxic Substances"/>
+    <core:Item key="7" text="Class 7 - Radioactive Material"/>
+    <core:Item key="8" text="Class 8 - Corrosives"/>
+    <core:Item key="9" text="Class 9 - Miscellaneous"/>
+</ComboBox>
+
+<Label text="Subsidiary hazard(s)" visible="{= ${dgor>/visible} }"/>
+<!-- <Select visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/subsidiaryHazard}"
+        forceSelection="false">
+ 
+    <core:Item key="none" text="None"/>
+    <core:Item key="corrosive" text="Corrosive"/>
+    <core:Item key="toxic" text="Toxic"/>
+    <core:Item key="flammable" text="Flammable"/>
+</Select> -->
+
+<ComboBox visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/subsidiaryHazard}"
+        placeholder="--Select--">
+ 
+    <core:Item key="none" text="None"/>
+    <core:Item key="corrosive" text="Corrosive"/>
+    <core:Item key="toxic" text="Toxic"/>
+    <core:Item key="flammable" text="Flammable"/>
+</ComboBox>
+
+<Label text="Packing group" visible="{= ${dgor>/visible} }"/>
+<!-- <Select visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/packingGroup}"
+        forceSelection="false">
+    
+    <core:Item key="I" text="Packing Group I (High Danger)"/>
+    <core:Item key="II" text="Packing Group II (Medium Danger)"/>
+    <core:Item key="III" text="Packing Group III (Low Danger)"/>
+</Select> -->
+<ComboBox visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/packingGroup}"
+        placeholder="--Select--">
+    
+    <core:Item key="I" text="Packing Group I (High Danger)"/>
+    <core:Item key="II" text="Packing Group II (Medium Danger)"/>
+    <core:Item key="III" text="Packing Group III (Low Danger)"/>
+</ComboBox>
+
+<Label text="Category (class 7 only)" visible="{= ${dgor>/visible} }"/>
+<!-- <Select visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/category}"
+        forceSelection="false">
+   
+    <core:Item key="I-WHITE" text="I-WHITE"/>
+    <core:Item key="II-YELLOW" text="II-YELLOW"/>
+    <core:Item key="III-YELLOW" text="III-YELLOW"/>
+</Select> -->
+
+<ComboBox visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/category}"
+        placeholder="--Select--">
+   
+    <core:Item key="I-WHITE" text="I-WHITE"/>
+    <core:Item key="II-YELLOW" text="II-YELLOW"/>
+    <core:Item key="III-YELLOW" text="III-YELLOW"/>
+</ComboBox>
+
+<Label text="Type of packaging" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter packaging type" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/packagingType}"
+       maxLength="100">
+    
+</Input>
+
+<Label text="Packaging specification marking" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter specification marking" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/packagingSpec}"
+       maxLength="100">
+   
+</Input>
+
+<Label text="Number of Packages" visible="{= ${dgor>/visible} }"/>
+<Input type="Number" 
+       placeholder="Enter number of packages"
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/numberOfPackages}">
+    
+</Input>
+
+<Label text="Quantity / Transport index" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter quantity/transport index" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/quantity}"
+       maxLength="50">
+    
+</Input>
+
+<Label text="Air Waybill reference number" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter AWB number" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/awbNumber}"
+       maxLength="50">
+   
+</Input>
+
+<Label text="Courier pouch / baggage tag / passenger ticket" visible="{= ${dgor>/visible} }"/>
+<Input placeholder="Enter reference" 
+       visible="{= ${dgor>/visible} }"
+       value="{dgor>/courierRef}"
+       maxLength="100">
+   
+</Input>
+
+<Label text="Name and address of shipper/agent/passenger" visible="{= ${dgor>/visible} }"/>
+<TextArea placeholder="Enter shipper details" 
+          visible="{= ${dgor>/visible} }"
+          value="{dgor>/shipperDetails}"
+          rows="3"
+          maxLength="500">
+    
+</TextArea>
+
+<Label text="Packaging OK?" visible="{= ${dgor>/visible} }"/>
+<RadioButtonGroup columns="2" 
+                  visible="{= ${dgor>/visible} }"
+                  selectedIndex="{dgor>/packagingOk}">
+ 
+    <buttons>
+        <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+        <RadioButton text="No"/>
+    </buttons>
+</RadioButtonGroup>
+
+<Label text="Properly Secure" visible="{= ${dgor>/visible} }"/>
+<RadioButtonGroup columns="2" 
+                  visible="{= ${dgor>/visible} }"
+                  selectedIndex="{dgor>/properlySecure}">
+    
+    <buttons>
+        <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+        <RadioButton text="No"/>
+    </buttons>
+</RadioButtonGroup>
+
+<Label text="Leakage" visible="{= ${dgor>/visible} }"/>
+<RadioButtonGroup columns="2" 
+                  visible="{= ${dgor>/visible} }"
+                  selectedIndex="{dgor>/leakage}">
+   
+    <buttons>
+        <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+        <RadioButton text="No"/>
+    </buttons>
+</RadioButtonGroup>
+
+<Label text="DGR Declaration Available" visible="{= ${dgor>/visible} }"/>
+<RadioButtonGroup columns="2" 
+                  visible="{= ${dgor>/visible} }"
+                  selectedIndex="{dgor>/dgrDeclaration}">
+    
+    <buttons>
+        <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+        <RadioButton text="No"/>
+    </buttons>
+</RadioButtonGroup>
+
+<Label text="Ground Phase of Event" visible="{= ${dgor>/visible} }"/>
+<!-- <Select visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/groundPhase}"
+        forceSelection="false">
+    
+    <core:Item key="acceptance" text="Acceptance"/>
+    <core:Item key="storage" text="Storage"/>
+    <core:Item key="loading" text="Loading"/>
+    <core:Item key="unloading" text="Unloading"/>
+    <core:Item key="transport" text="Transport"/>
+</Select> -->
+<ComboBox visible="{= ${dgor>/visible} }"
+        selectedKey="{dgor>/groundPhase}"
+        placeholder="--Select--">
+    
+    <core:Item key="acceptance" text="Acceptance"/>
+    <core:Item key="storage" text="Storage"/>
+    <core:Item key="loading" text="Loading"/>
+    <core:Item key="unloading" text="Unloading"/>
+    <core:Item key="transport" text="Transport"/>
+</ComboBox>
+</form:SimpleForm>
+    </content>
+</Panel>
+
+<!-- sor Main : Security Occurrence Report -->
+<Panel
+    headerText="Security Occurrence Report"
+    width="100%"
+    backgroundDesign="Transparent"
+    id="sor"
+    class="sapUiResponsiveMargin"
+    visible="{= ${sor>/visible} }">
+    <layoutData>
+    <layout:GridData span="L12 M12 S12"/>
+    </layoutData>
+    <content>
+        <form:SimpleForm
+            layout="ResponsiveGridLayout"
+            editable="true"
+            columnsXL="1"
+            columnsL="1"
+            columnsM="1"
+            labelSpanL="4"
+            labelSpanM="4"
+            emptySpanL="0"
+            emptySpanM="0">
+
+<Label text="Threat Type" visible="{= ${sor>/visible} }"/>
+<!-- <Select visible="{= ${sor>/visible} }"
+        selectedKey="{sor>/threatType}"
+        forceSelection="false">
+   
+    <core:Item key="bomb_threat" text="Bomb Threat"/>
+    <core:Item key="unruly_pax" text="Unruly Passenger"/>
+    <core:Item key="security_breach" text="Security Breach"/>
+    <core:Item key="prohibited_item" text="Prohibited Item"/>
+    <core:Item key="other" text="Other"/>
+</Select> -->
+
+<ComboBox visible="{= ${sor>/visible} }"
+        selectedKey="{sor>/threatType}"
+        placeholder="--Select--">
+   
+    <core:Item key="bomb_threat" text="Bomb Threat"/>
+    <core:Item key="unruly_pax" text="Unruly Passenger"/>
+    <core:Item key="security_breach" text="Security Breach"/>
+    <core:Item key="prohibited_item" text="Prohibited Item"/>
+    <core:Item key="other" text="Other"/>
+</ComboBox>
+
+<Label text="Threat Sub-type" visible="{= ${sor>/visible} }"/>
+<ComboBox visible="{= ${sor>/visible} }"
+        selectedKey="{sor>/threatSubType}"
+        placeholder="--Select--">
+    
+</ComboBox>
+
+<Label text="Was an aircraft involved?" visible="{= ${sor>/visible} }"/>
+<RadioButtonGroup columns="2"
+                  visible="{= ${sor>/visible} }"
+                  select=".onAircraftSelect">
+    <buttons>
+        <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+        <RadioButton text="No"/>
+    </buttons>
+</RadioButtonGroup>
+
+<!-- Aircraft fields -->
+<Label text="Airline" visible="{= ${sor>/aircraft} }"/>
+<Input placeholder="Enter airline" 
+       visible="{= ${sor>/aircraft} }"
+       value="{sor>/airline}"
+       maxLength="100">
+   
+</Input>
+
+<Label text="Flight Date" visible="{= ${sor>/aircraft} }"/>
+<DatePicker visible="{= ${sor>/aircraft} }"
+            value="{sor>/flightDate}"
+            placeholder="Select flight date"
+            displayFormat="medium"
+            valueFormat="yyyy-MM-dd">
+   
+</DatePicker>
+
+<Label text="Flight Number" visible="{= ${sor>/aircraft} }"/>
+<Input placeholder="Enter flight number" 
+       visible="{= ${sor>/aircraft} }"
+       value="{sor>/flightNumber}"
+       maxLength="20">
+   
+</Input>
+
+<Label text="Aircraft Registration" visible="{= ${sor>/aircraft} }"/>
+<Input placeholder="Enter registration" 
+       visible="{= ${sor>/aircraft} }"
+       value="{sor>/aircraftReg}"
+       maxLength="50">
+   
+</Input>
+
+<Label text="Aircraft Type" visible="{= ${sor>/aircraft} }"/>
+<Input placeholder="Enter aircraft type" 
+       visible="{= ${sor>/aircraft} }"
+       value="{sor>/aircraftType}"
+       maxLength="50">
+   
+</Input>
+
+<Label text="Stand" visible="{= ${sor>/aircraft} }"/>
+<Input placeholder="Enter stand number" 
+       visible="{= ${sor>/aircraft} }"
+       value="{sor>/stand}"
+       maxLength="20">
+    
+</Input>
+
+<!-- Passenger -->
+<Label text="Was a passenger involved?" visible="{= ${sor>/visible} }"/>
+<RadioButtonGroup columns="2"
+                  visible="{= ${sor>/visible} }"
+                  select=".onPassengerSelect">
+
+    <buttons>
+        <RadioButton text="Yes" class="sapUiMediumMarginEnd"/>
+        <RadioButton text="No"/>
+    </buttons>
+</RadioButtonGroup>
+
+<!-- Passenger fields -->
+<Label text="Pax Name" visible="{= ${sor>/pax} }"/>
+<Input placeholder="Enter passenger name" 
+       visible="{= ${sor>/pax} }"
+       value="{sor>/paxName}"
+       maxLength="100">
+    
+</Input>
+
+<Label text="Pax Nationality" visible="{= ${sor>/pax} }"/>
+<Input placeholder="Enter nationality" 
+       visible="{= ${sor>/pax} }"
+       value="{sor>/paxNationality}"
+       maxLength="50">
+   
+</Input>
+
+<Label text="Seat Number" visible="{= ${sor>/pax} }"/>
+<Input placeholder="Enter seat number" 
+       visible="{= ${sor>/pax} }"
+       value="{sor>/seatNumber}"
+       maxLength="10">
+    
+</Input>
+
+<Label text="Pax Contact" visible="{= ${sor>/pax} }"/>
+<Input placeholder="Enter contact number" 
+       visible="{= ${sor>/pax} }"
+       value="{sor>/paxContact}"
+       type="Tel"
+       maxLength="20">
+    
+</Input>
+
+<Label text="Gate" visible="{= ${sor>/pax} }"/>
+<Input placeholder="Enter gate number" 
+       visible="{= ${sor>/pax} }"
+       value="{sor>/gate}"
+       maxLength="10">
+  
+</Input>
+
+
+</form:SimpleForm>
+    </content>
+</Panel>
+
+							
+						</form:content>
+					</form:SimpleForm>
+				</layout:content>
+			</layout:VerticalLayout>
+		</semantic:content>
+		<semantic:messagesIndicator>
+			<semantic:MessagesIndicator id="messageIndicator" press="onPressMessagesButton"/>
+		</semantic:messagesIndicator>
+		<semantic:mainAction>
+			<semantic:MainAction id="save" press="onSave" text="{i18n>sendIncident}"/>
+		</semantic:mainAction>
+		<semantic:cancelAction>
+			<semantic:CancelAction id="cancel" press="onCancel"/>
+		</semantic:cancelAction>
+	</semantic:DetailPage>
+</mvc:View>
